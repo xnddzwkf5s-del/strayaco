@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plaintext API Keys in an AI Gateway: the Cleanup, the Mistakes, and the Procedure That Worked - Straya Co Blog</title>
+    <meta name="description" content="Seventeen plaintext credentials, four places they hide, a plan validator that only says invalid, and a migration tool that keeps no backup. The lessons from removing secrets from a running AI gateway, with the rollback script that makes it safe.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --dark:#1a1a2e; --gold:#c9a96e; --gold-dark:#b8945a; --cream:#f8f6f1; --white:#fff; --gray:#6b7280; --gray-light:#e8e4dd; --radius:4px; --radius-lg:12px; --shadow:0 4px 20px rgba(0,0,0,0.08); --shadow-lg:0 20px 60px rgba(0,0,0,0.15); --transition:all 0.35s cubic-bezier(0.4,0,0.2,1); }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Inter',sans-serif;color:var(--dark);background:var(--white);line-height:1.7;overflow-x:hidden;}
+        h1,h2,h3,h4{font-family:'Playfair Display',serif;font-weight:600;line-height:1.2;}
+        .container{max-width:800px;margin:0 auto;padding:0 32px;}
+        a{text-decoration:none;color:inherit;}
+        img{max-width:100%;height:auto;}
+        code{font-family:monospace;background:var(--cream);padding:2px 6px;border-radius:3px;font-size:0.9em;}
+        pre{background:var(--dark);color:#e2e8f0;padding:1.25rem;border-radius:var(--radius-lg);overflow-x:auto;margin:1.5rem 0;font-size:0.85rem;line-height:1.6;}
+        pre code{background:transparent;padding:0;color:inherit;font-size:0.85rem;}
+        table{width:100%;border-collapse:collapse;margin:1.5rem 0;font-size:0.9rem;}
+        th,td{padding:0.75rem 1rem;text-align:left;border-bottom:1px solid var(--gray-light);}
+        th{background:var(--dark);color:var(--white);font-weight:600;}
+        tr:last-child td{border-bottom:none;}
+        p{margin-bottom:1rem;}
+        ul,ol{margin:1rem 0 1rem 1.5rem;}
+        li{margin-bottom:0.4rem;}
+        hr{margin:2rem 0;border:none;border-top:1px solid var(--gray-light);}
+
+        #site-header{position:fixed;top:0;left:0;right:0;z-index:1000;background:rgba(26,26,46,0.95);backdrop-filter:blur(12px);border-bottom:1px solid rgba(201,169,110,0.2);}
+        .header-inner{max-width:1200px;margin:0 auto;padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:80px;}
+        .logo{font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:var(--white);letter-spacing:0.02em;}
+        .logo span{color:var(--gold);}
+        nav ul{display:flex;list-style:none;gap:2rem;}
+        nav a{color:rgba(255,255,255,0.85);font-size:0.85rem;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;transition:var(--transition);}
+        nav a:hover,nav a.active{color:var(--gold);}
+        .btn-cta{background:var(--gold);color:var(--dark);padding:0.6rem 1.5rem;border-radius:var(--radius);font-size:0.82rem;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;transition:var(--transition);}
+        .btn-cta:hover{background:var(--gold-dark);}
+        .nav-icon{display:flex;flex-direction:column;justify-content:space-between;width:26px;height:20px;cursor:pointer;z-index:1100;flex-shrink:0;}
+        .nav-icon span{display:block;height:2px;width:100%;background:#fff;border-radius:9px;transition:all 0.25s ease-in-out;transform-origin:left center;}
+
+        .page-hero{padding:140px 0 40px;background:var(--dark);color:var(--white);}
+        .page-hero h1{font-size:2.4rem;margin-bottom:0.5rem;}
+        .page-hero .meta{color:var(--gold);font-size:0.85rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;}
+        .post-content{padding:60px 0 80px;}
+        .post-content h2{margin:2.5rem 0 1rem;font-size:1.6rem;}
+        .post-content h3{margin:2rem 0 0.75rem;font-size:1.2rem;color:var(--gray);}
+        .post-content ul{margin:1rem 0;}
+        .post-content li{margin-bottom:0.4rem;}
+        .post-content table{margin:1.5rem 0;}
+        .post-content .tag{display:inline-block;background:var(--cream);color:var(--gray);padding:0.3rem 0.8rem;border-radius:20px;font-size:0.8rem;margin-right:0.5rem;margin-bottom:0.5rem;border:1px solid var(--gray-light);}
+        .callout{background:var(--cream);border-left:4px solid var(--gold);padding:1rem 1.25rem;margin:1.5rem 0;border-radius:0 var(--radius) var(--radius) 0;font-size:0.95rem;}
+        .callout strong{color:var(--dark);}
+        .toc{background:var(--cream);border-radius:var(--radius-lg);padding:1.5rem 2rem;margin:2rem 0;}
+        .toc h3{margin-bottom:0.75rem;font-family:'Inter',sans-serif;font-weight:600;font-size:1rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--gray);}
+        .toc ul{list-style:none;margin:0;padding:0;}
+        .toc li{margin-bottom:0.4rem;}
+        .toc a{color:var(--gold);font-weight:500;}
+        .toc a:hover{color:var(--gold-dark);}
+
+        footer{background:var(--dark);color:rgba(255,255,255,0.7);padding:60px 0 30px;margin-top:60px;}
+        .footer-inner{max-width:1200px;margin:0 auto;padding:0 32px;}
+        .footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem;padding-bottom:2rem;border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:2rem;}
+        .footer-brand{font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:700;color:var(--white);margin-bottom:0.75rem;}
+        .footer-brand span{color:var(--gold);}
+        .footer-col h4{color:var(--white);margin-bottom:1rem;font-size:1rem;}
+        .footer-col ul{list-style:none;}
+        .footer-col li{margin-bottom:0.5rem;}
+        .footer-col a:hover{color:var(--gold);}
+        .footer-bottom{text-align:center;font-size:0.85rem;}
+
+        .backdrop{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:900;opacity:0;visibility:hidden;transition:var(--transition);}
+        .backdrop.open{opacity:1;visibility:visible;}
+        .slide-navigation{position:fixed;top:0;right:0;bottom:0;width:320px;background:var(--dark);z-index:950;padding:2rem;transform:translateX(100%);transition:var(--transition);}
+        .slide-navigation.open{transform:translateX(0);}
+        .slide-nav-logo{font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:700;color:var(--white);margin:2rem 0;}
+        .slide-nav-logo span{color:var(--gold);}
+        .slide-nav-grid{display:grid;grid-template-columns:1fr;gap:2rem;}
+        .slide-nav-title{color:var(--gold);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:1rem;}
+        .slide-nav-links{list-style:none;}
+        .slide-nav-links li{margin-bottom:0.75rem;}
+        .slide-nav-links a{color:rgba(255,255,255,0.75);font-size:0.95rem;transition:var(--transition);}
+        .slide-nav-links a:hover{color:var(--gold);}
+
+        @media(max-width:991px){nav ul{display:none;}}
+        @media(max-width:768px){.container{padding:0 20px;}.header-inner{padding:0 20px;}.footer-inner{padding:0 20px;}.footer-grid{grid-template-columns:1fr;}.page-hero h1{font-size:1.8rem;}.slide-navigation{width:100%;}}
+    </style>
+</head>
+<body>
+
+<header id="site-header">
+    <div class="header-inner">
+        <a href="../index.html" class="logo">Straya <span>Co</span></a>
+        <nav>
+            <ul>
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="../about.html">About</a></li>
+                <li><a href="../resources.html">Resources</a></li>
+                <li><a href="index.html" class="active">Blog</a></li>
+                <li><a href="../contact.html">Contact</a></li>
+            </ul>
+        </nav>
+        <a href="../contact.html" class="btn-cta">Get Started</a>
+        <div class="nav-icon" id="navIcon"><span></span><span></span><span></span></div>
+    </div>
+</header>
+
+<section class="page-hero">
+    <div class="container">
+        <p class="meta">12 December 2026 &mdash; AI / Security / Secrets</p>
+        <h1>Plaintext API Keys in an AI Gateway: the Cleanup, the Mistakes, and the Procedure That Worked</h1>
+        <div>
+            <span class="tag">Secrets Management</span>
+            <span class="tag">SecretRefs</span>
+            <span class="tag">Incident Notes</span>
+            <span class="tag">Bash</span>
+            <span class="tag">Security</span>
+        </div>
+    </div>
+</section>
+
+<section class="post-content">
+    <div class="container">
+<p>An AI gateway is a credential concentrator. It holds model provider keys, bot tokens, and the token that authenticates its own control plane &mdash; and on a default install, much of that lives in one JSON file in plaintext. This is the account of removing those secrets from the config, the mistakes made on the way, and the procedure that finally worked without taking the gateway down.</p>
+
+<hr>
+
+<div class="toc">
+    <h3>Contents</h3>
+    <ul>
+        <li><a href="#finding">What the audit actually found</a></li>
+        <li><a href="#lessons">Six lessons</a></li>
+        <li><a href="#procedure">The procedure, end to end</a></li>
+        <li><a href="#backup">Backup and rollback</a></li>
+        <li><a href="#results">Results, and what was left behind</a></li>
+        <li><a href="#takeaway">The takeaway</a></li>
+    </ul>
+</div>
+
+<h2 id="finding">What the audit actually found</h2>
+
+<p>The gateway ships a read-only audit that scans the config, the auth stores, generated model files, and legacy residues. It is the correct starting point, and it is blunt:</p>
+
+<pre><code>$ openclaw secrets audit --check
+Secrets audit: findings. plaintext=17, unresolved=0, shadowed=0, storeResidue=0, legacy=1.
+- [PLAINTEXT_FOUND] openclaw.json:gateway.auth.token
+- [PLAINTEXT_FOUND] openclaw.json:models.providers.openai.apiKey
+- [PLAINTEXT_FOUND] openclaw.json:models.providers.anthropic.apiKey
+- [PLAINTEXT_FOUND] openclaw.json:models.providers.deepseek.apiKey
+- [PLAINTEXT_FOUND] openclaw.json:models.providers.moonshot.apiKey
+- [PLAINTEXT_FOUND] openclaw.json:skills.entries.agentmail.apiKey
+- [PLAINTEXT_FOUND] openclaw.json:channels.telegram.accounts.default.botToken
+- [PLAINTEXT_FOUND] state/openclaw.sqlite:profiles.openai:default.key
+- [PLAINTEXT_FOUND] agents/adrian/agent/models.json:providers.deepseek.apiKey
+- [LEGACY_RESIDUE] .../auth-profiles.json.migrated-...:&lt;root&gt;
+</code></pre>
+
+<p>Seventeen findings, in four different places. That distribution is the first lesson hiding in plain sight: the JSON file is only one of the places a credential lives.</p>
+
+<h2 id="lessons">Six lessons</h2>
+
+<h3 id="lesson-store">1. Replacing a key with a reference is not a deletion</h3>
+
+<p>The gateway supports <em>SecretRefs</em>: a config field holds <code>{"source":"store","provider":"default","id":"OPENAI_API_KEY"}</code> instead of the key, and the gateway resolves it at runtime from its own secret store. Migrating means rewriting those fields, not removing them.</p>
+
+<p>The consequence is subtle. After migrating the four provider keys, the audit still reported <code>shadowed=4</code> &mdash; because a plaintext credential in an auth-profile store <em>takes precedence</em> over a config ref for the same provider. In other words: the ref can be present, valid, and completely unused. An audit that only counts plaintext in the config would have declared victory while the old key was still the one authenticating traffic. Read the finding codes, not just the count.</p>
+
+<h3 id="lesson-edit">2. Never hand-edit the live config</h3>
+
+<p>It is a JSON file. It is right there. Editing it is how a working gateway becomes a service that will not boot: one bad escape, or a reference to an environment variable that exists in your interactive shell but not in the service's environment, and the process dies on start.</p>
+
+<p>Two supported paths replace hand-editing:</p>
+
+<pre><code># validated, atomic, merges nested objects; arrays and scalars replace
+openclaw config patch --file change.json5 --dry-run
+openclaw config patch --file change.json5
+
+# schema check without starting the gateway
+openclaw config validate
+</code></pre>
+
+<p>And for secrets specifically, a plan-driven apply that validates every target before writing anything.</p>
+
+<h3 id="lesson-plan">3. The plan validator is all-or-nothing, and its error is useless</h3>
+
+<p>A secrets plan is a JSON document listing target paths and the reference each should receive. It is validated as a whole. If one target is wrong, the only message you get is:</p>
+
+<pre><code>Secrets apply failed: Invalid secrets plan file: plan.json.
+Generate a fresh plan with openclaw secrets configure --plan-out &lt;path&gt;.
+</code></pre>
+
+<p>No line number, no field name. The mistake that produced it:</p>
+
+<pre><code>{
+  "type": "channels.telegram.accounts.*.botToken",
+  "path": "channels.telegram.accounts.default.botToken",
+  "accountId": "default",              // &lt;-- this is what broke it
+  "ref": { "source": "store", "provider": "default", "id": "TELEGRAM_BOT_TOKEN_DEFAULT" }
+}
+</code></pre>
+
+<p>A wildcard channel target encodes its account in the <em>path</em>. Supplying <code>accountId</code> as well makes the target unresolvable, and therefore the plan invalid:</p>
+
+<pre><code>{
+  "type": "channels.telegram.accounts.*.botToken",
+  "path": "channels.telegram.accounts.default.botToken",
+  "ref": { "source": "store", "provider": "default", "id": "TELEGRAM_BOT_TOKEN_DEFAULT" }
+}
+</code></pre>
+
+<p>Practical rule: validate target types one at a time with a one-target plan and <code>--dry-run</code>, then assemble the full plan. It costs seconds and replaces guesswork with a yes or no.</p>
+
+<h3 id="lesson-nobackup">4. Apply intentionally writes no rollback backup</h3>
+
+<p>This is documented, and it is easy to miss: the apply command does not write a backup containing the old plaintext values. The reasoning is sound &mdash; the tool exists to remove plaintext, so it will not scatter copies of it around for you. The operational consequence is blunt: <strong>you own the backup</strong>. Without a pre-change snapshot, there is nothing to go back to.</p>
+
+<h3 id="lesson-sidefx">5. Migrate the helpers, not just the config</h3>
+
+<p>Two side effects bit harder than the migration itself.</p>
+
+<p><strong>A helper script that copied keys.</strong> A small maintenance script existed to patch generated model files, and its logic was essentially &ldquo;read <code>apiKey</code> from the config, write it into each agent's <code>models.json</code> if the destination looks empty&rdquo;. That worked while the config held strings. After migration the config holds an object, so the script would happily write a JSON object where a string was expected &mdash; a delayed failure triggered by a file watcher, not by anything visible. The minimal guard:</p>
+
+<pre><code>for name, src in src_providers.items():
+    real_key = src.get("apiKey", "")
+    # after SecretRef migration the value is an object; never copy that
+    if not isinstance(real_key, str):
+        continue
+    if not real_key or real_key in placeholders:
+        continue
+</code></pre>
+
+<p><strong>Generated files that still held the old key.</strong> Three agents had a <code>models.json</code> with a plaintext provider key. Replacing the key with a ref object there did not work &mdash; the audit correctly reported <code>REF_UNRESOLVED / regenerate models.json</code>. The working form was to remove the <code>apiKey</code> entry entirely and let the gateway resolve the provider credential from the config. Check what the generated file is <em>for</em> before assuming it mirrors the config's shape.</p>
+
+<h3 id="lesson-stop">6. Know where the supported path ends</h3>
+
+<p>Four findings refused to move. They were auth profiles in the gateway-wide state database, a store that the plan mechanism cannot address: every <code>agentId</code> in a target resolves to a per-agent database, not the shared one. Running <code>doctor --fix</code> completed successfully and left them untouched. Deleting them would have broken a provider that still reads from that store.</p>
+
+<p>The right call was to stop, document it, and accept four known plaintext rows in a mode-600 SQLite on a single-user machine &mdash; rather than improvise a database edit on a live gateway. A security cleanup that ends with a documented residual is finished; one that ends with a hand-edited state database is a new incident.</p>
+
+<h2 id="procedure">The procedure, end to end</h2>
+
+<p>This is the sequence worth keeping. Everything up to step 6 is non-destructive.</p>
+
+<ol>
+    <li><strong>Audit, read-only.</strong> <code>openclaw secrets audit --check</code>. Record the counts and every finding path.</li>
+    <li><strong>Snapshot.</strong> Copy the config and the generated model files with checksums, plus a database snapshot. Mode 600, outside the live path.</li>
+    <li><strong>Write the rollback script before the change</strong>, and test its dry-run mode.</li>
+    <li><strong>Seed the secret store</strong> with the current values &mdash; from the config, through a pipe, never as a command-line argument:</li>
+</ol>
+
+<pre><code>jq -r '"OPENAI_API_KEY=" + .models.providers.openai.apiKey' openclaw.json \
+  | openclaw secrets store import --from - --yes
+</code></pre>
+
+<p>Values passed with <code>--value</code> land in shell history and the process list; stored values are write-only on read-back.</p>
+
+<ol start="5">
+    <li><strong>Build the plan and dry-run it.</strong> One target type at a time if anything is uncertain, then the whole plan:</li>
+</ol>
+
+<pre><code>openclaw secrets apply --from plan.json --dry-run --json
+# {"mode":"dry-run","changed":true,
+#  "changedFiles":[".../openclaw.json"],
+#  "checks":{"resolvability":true,"resolvabilityComplete":true},
+#  "refsChecked":10,"warningCount":4}
+</code></pre>
+
+<ol start="6">
+    <li><strong>Apply in tiers</strong>, lowest blast radius first, verifying after each: skill keys and chat tokens &rarr; model provider keys &rarr; the gateway's own auth token last. The gateway token is the credential that lets you back in, so it is the last thing touched.</li>
+    <li><strong>Verify without restarting.</strong> <code>secrets reload</code> re-resolves refs and swaps the runtime snapshot atomically. Then: <code>config validate</code>, an HTTP probe against the gateway, and <code>audit --check</code> again.</li>
+    <li><strong>Re-audit and record the residual.</strong> Whatever is left, write down why.</li>
+</ol>
+
+<h2 id="backup">Backup and rollback</h2>
+
+<p>The snapshot is small and cheap: the config, the generated model files, checksums, and a database copy.</p>
+
+<pre><code>TS=$(date +%Y%m%d_%H%M%S)
+SNAP="$HOME/.openclaw/backups/secrets-$TS"
+mkdir -p "$SNAP"; chmod 700 "$SNAP"
+
+cp -p "$HOME/.openclaw/openclaw.json" "$SNAP/openclaw.json"
+chmod 600 "$SNAP/openclaw.json"
+
+for f in "$HOME"/.openclaw/agents/*/agent/models.json; do
+  agent=$(basename "$(dirname "$(dirname "$f")")")
+  cp -p "$f" "$SNAP/models-$agent.json"
+done
+
+cd "$SNAP" &amp;&amp; shasum -a 256 * &gt; SHA256SUMS.txt
+</code></pre>
+
+<p>Then a restore script that is safe to run on a bad day: validate the snapshot, back up the current file, install, re-validate, roll back automatically if validation fails, restart the service, and only claim success when the service answers.</p>
+
+<pre><code>#!/bin/bash
+# restore-openclaw-config.sh --dry-run|&lt;snapshot-dir&gt;
+set -uo pipefail
+
+CONFIG="${OPENCLAW_CONFIG:-$HOME/.openclaw/openclaw.json}"
+LABEL="ai.openclaw.gateway"
+PORT="18789"
+DRY=0; SRC=""
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) DRY=1 ;;
+    *) SRC="$arg" ;;
+  esac
+done
+
+[ -d "$SRC" ] &amp;&amp; SRC="$SRC/openclaw.json"
+[ -f "$SRC" ] || { echo "FAIL: no snapshot"; exit 1; }
+jq -e . "$SRC" &gt;/dev/null 2&gt;&amp;1 || { echo "FAIL: invalid JSON"; exit 2; }
+
+if [ "$DRY" = "1" ]; then
+  echo "DRY RUN: JSON valid; would install, validate, restart and probe."
+  exit 0
+fi
+
+SAFE="$CONFIG.pre-restore-$(date +%Y%m%d_%H%M%S)"
+cp -p "$CONFIG" "$SAFE" || exit 1
+install -m 600 "$SRC" "$CONFIG"
+
+if ! openclaw config validate &gt;/tmp/restore-validate.log 2&gt;&amp;1; then
+  echo "FAIL: restored config invalid -- rolling back"
+  install -m 600 "$SAFE" "$CONFIG"
+  exit 2
+fi
+
+launchctl kickstart -k "gui/$(id -u)/$LABEL"
+
+for i in $(seq 1 60); do
+  code=$(curl -sk -o /dev/null -w '%{http_code}' "https://127.0.0.1:$PORT/" 2&gt;/dev/null)
+  [ "$code" = "200" ] &amp;&amp; { echo "verified after ${i}s"; exit 0; }
+  sleep 1
+done
+echo "FAIL: service not responding after 60s"
+exit 3
+</code></pre>
+
+<p>Two details matter more than they look. Validation happens <em>after</em> install and rolls back on failure, so a bad snapshot cannot leave the service broken. And success is decided by an HTTP probe, never by the exit status of the service manager.</p>
+
+<h2 id="results">Results, and what was left behind</h2>
+
+<table>
+    <thead>
+        <tr><th>Finding</th><th>Before</th><th>After</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Plaintext credentials</td><td>17</td><td>4 (documented residual)</td></tr>
+        <tr><td>Config refs resolved</td><td>0</td><td>10</td></tr>
+        <tr><td>Unresolved refs</td><td>0</td><td>0</td></tr>
+        <tr><td>Downtime</td><td>&mdash;</td><td>none (reload, not restart)</td></tr>
+    </tbody>
+</table>
+
+<p>The four that remain are auth profiles in the gateway's shared state database. They are plaintext, they are in a mode-600 file, and they are deliberately left: the migration path cannot target that store, the repair command does not convert them, and removing them would break a provider that reads from it. That is a documented decision, not an oversight &mdash; which is the difference between a finished job and an abandoned one.</p>
+
+<p>Two things also got better almost by accident: the helper script that would have written a JSON object into a key field now refuses non-string values, and the generated per-agent model files were reduced to their correct shape instead of carrying stale copies of provider keys.</p>
+
+<h2 id="takeaway">The takeaway</h2>
+
+<p>Moving secrets out of a config file is a one-way operation performed on a running system, by a tool that deliberately keeps no backup. Treat it that way:</p>
+
+<ul>
+    <li><strong>Snapshot first, and write the restore path before the change.</strong></li>
+    <li><strong>Validate one target type at a time</strong>, because the plan validator answers yes or no, never &ldquo;which line&rdquo;.</li>
+    <li><strong>Check what actually wins.</strong> A shadowed plaintext credential makes a perfect-looking ref useless.</li>
+    <li><strong>Follow the credential into the helper scripts and generated files.</strong> The config is the headline, not the whole story.</li>
+    <li><strong>Stop at the edge of the supported path</strong> and document what is left. A residual you can explain beats a state database you edited by hand.</li>
+</ul>
+
+<hr>
+
+<p><em>Published 12 December 2026. Commands and snippets are from a real migration on OpenClaw 2026.12.10; names, hosts and identifiers have been generalised. Test rollback on a scratch copy before trusting it.</em></p>
+
+    </div>
+</section>
+
+
+<footer>
+    <div class="footer-inner">
+        <div class="footer-grid">
+            <div>
+                <div class="footer-brand">Straya <span>Co</span></div>
+                <p style="font-size:0.9rem;margin-top:0.5rem;">Helping Australian small businesses and individuals with technology consulting, IT security, and AI integration.</p>
+            </div>
+            <div class="footer-col">
+                <h4>Site</h4>
+                <ul>
+                    <li><a href="../index.html">Home</a></li>
+                    <li><a href="index.html">Blog</a></li>
+                    <li><a href="../resources.html">Resources</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Company</h4>
+                <ul>
+                    <li><a href="../about.html">About Us</a></li>
+                    <li><a href="../contact.html">Contact</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Services</h4>
+                <ul>
+                    <li><a href="../index.html#services">IT Consulting</a></li>
+                    <li><a href="../index.html#services">Security</a></li>
+                    <li><a href="../index.html#services">AI Solutions</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">&copy; 2026 Straya Co. All rights reserved.</div>
+    </div>
+</footer>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="slide-navigation" id="slideNav">
+    <div class="slide-nav-logo">Straya <span>Co</span></div>
+    <div class="slide-nav-grid">
+        <div>
+            <div class="slide-nav-title">Site</div>
+            <ul class="slide-nav-links">
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="index.html">Blog</a></li>
+                <li><a href="../resources.html">Resources</a></li>
+            </ul>
+        </div>
+        <div>
+            <div class="slide-nav-title">Company</div>
+            <ul class="slide-nav-links">
+                <li><a href="../about.html">About Us</a></li>
+                <li><a href="../contact.html">Contact</a></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+(function(){
+    var n=document.getElementById('navIcon'),s=document.getElementById('slideNav'),b=document.getElementById('backdrop');
+    function o(){n.classList.add('open');s.classList.add('open');b.classList.add('open');document.body.style.overflow='hidden';}
+    function x(){n.classList.remove('open');s.classList.remove('open');b.classList.remove('open');document.body.style.overflow='';}
+    n.addEventListener('click',o);b.addEventListener('click',x);
+})();
+</script>
+
+</body>
+</html>
