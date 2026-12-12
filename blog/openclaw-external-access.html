@@ -124,6 +124,7 @@
 <h2>Overview</h2>
 <p>OpenClaw runs on <code>http://localhost:18789</code> by default. To access it from outside your home network (phone, work, travel), you need a tunnel or reverse proxy with HTTPS. This document covers the approaches we tried, what worked, and lessons learned.</p>
 <p><strong>Final working solution:</strong> Cloudflare Tunnel + Cloudflare Access (email gate) at <code>https://&lt;your-hostname&gt;.&lt;your-domain&gt;</code></p>
+<p><em>Updated 12 December 2026:</em> for a server or always-on host, <strong>Tailscale Serve</strong> is now the simpler default &mdash; private, HTTPS, no public DNS and no email gate &mdash; see <a href="openclaw-do-tailscale-serve.html">OpenClaw on DigitalOcean with Tailscale Serve</a>. Keep Cloudflare Tunnel + Access for the case this post was written for: browser access from devices you cannot install a Tailscale client on.</p>
 
 <hr>
 
@@ -202,7 +203,7 @@ sudo launchctl bootstrap system /Library/LaunchDaemons/com.cloudflare.cloudflare
 <p><strong>Pros:</strong> Fastest setup, no DNS needed, works reliably, good for testing.</p>
 <p><strong>Cons:</strong> Random URL changes on every restart (free tier), permanent URL costs ~$10/month, need to update config each time the URL changes.</p>
 
-<h3>4. Tailscale Funnel — ❌ NOT PRACTICAL</h3>
+<h3>4. Tailscale Funnel — ❌ NOT PRACTICAL (Serve is a different story)</h3>
 
 <table>
 <tr><th>Aspect</th><th>Detail</th></tr>
@@ -214,7 +215,7 @@ sudo launchctl bootstrap system /Library/LaunchDaemons/com.cloudflare.cloudflare
 
 <p><strong>Result:</strong> Requires the Tailscale client on both the host machine AND every accessing device. Impractical for company-managed laptops, shared computers, or guest devices where you can't install software.</p>
 
-<p><strong>Key lesson:</strong> For a dashboard you need from anywhere, a browser-based solution like Cloudflare Tunnel is essential. Tailscale Funnel is fine for personal devices you control, but not for accessing from locked-down environments.</p>
+<p><strong>Key lesson:</strong> For a dashboard you need from anywhere, a browser-based solution like Cloudflare Tunnel is essential. Tailscale Funnel is fine for personal devices you control, but not for accessing from locked-down environments. Note that <em>Funnel</em> (public) and <em>Serve</em> (tailnet-only) are separate modes: Serve is the better fit when every accessing device can run Tailscale.</p>
 
 <hr>
 

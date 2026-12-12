@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Time Machine Backups on a Synology NAS: What's Actually Changing (AFP, Not SMB) - Straya Co Blog</title>
-    <meta name="description" content="Apple is deprecating AFP (not SMB), ending Time Machine support for Time Capsules and AFP-era backups. SMB remains the supported protocol — here's the correct setup on a Synology NAS.">
+    <meta name="description" content="AFP is gone from current macOS (the mount_afp client no longer ships), so Time Machine over AFP is no longer an option. SMB is the supported protocol — here's the correct setup on a Synology NAS.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&amp;family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
@@ -110,7 +110,8 @@
     <div class="container">
         <p class="meta">30 April 2026 &mdash; <strong>Updated 8 September 2026</strong> &mdash; Backup &amp; Infrastructure</p>
         <h1>Time Machine Backups on a Synology NAS: What's Actually Changing (AFP, Not SMB)</h1>
-        <p class="subhead">Apple is deprecating AFP — the protocol behind Time Capsule-era backups. SMB remains fully supported. Here's what that means and how to set up Time Machine on your Synology NAS the supported way.</p>
+        <p class="subhead">AFP — the protocol behind Time Capsule-era backups — is gone from current macOS: the <code>mount_afp</code> client no longer ships (checked on macOS 27.2.1). SMB remains fully supported. Here's what that means and how to set up Time Machine on your Synology NAS the supported way.</p>
+        <p class="version-note"><em>Status checked 12 December 2026 on macOS 27.2.1: <code>/sbin/mount_afp</code> is absent and no AFP filesystem bundle remains in <code>/System/Library/Filesystems</code>.</em></p>
         <div style="margin-top:1rem;">
             <span class="tag">Time Machine</span>
             <span class="tag">NFS</span>
