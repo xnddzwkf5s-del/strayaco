@@ -257,39 +257,29 @@ openclaw gateway install --force</code></pre>
 
 <h3>Manual recovery (step by step)</h3>
 
-<p><strong>Step 1: Extract the real key from config</strong></p>
-<pre><code>python3 -c "import json; print(json.load(open('$HOME/.openclaw/openclaw.json'))['models']['providers']['deepseek']['apiKey'])"</code></pre>
+<p><strong>Step 1: Check what the key actually is</strong></p>
+<pre><code>jq -r '.models.providers.deepseek.apiKey | type' ~/.openclaw/openclaw.json</code></pre>
+<p>If this prints <code>string</code>, the config holds a literal key (legacy layout). If it prints <code>object</code>, the field is a SecretRef and the value lives in the secret store &mdash; there is nothing to copy out, and nothing should be pasted anywhere.</p>
 
-<p>Copy the output — this is your real key (should be ~35 characters, no spaces, no <code>-w)</code>).</p>
+<p><strong>Step 2: Regenerate the service environment &mdash; do not edit it</strong></p>
+<p><code>~/.openclaw/service-env/</code> is a generated directory. Hand-editing it appears to work until the next <code>openclaw gateway install</code> rewrites the file from config, which is exactly how this failure returns. Regenerate instead:</p>
+<pre><code>openclaw gateway install --force
+grep '\$(' ~/.openclaw/service-env/ai.openclaw.gateway.env || echo "clean"</code></pre>
+<p>If <code>$()</code> is still present after a forced reinstall, the substitution is coming from the config or keychain lookup it was generated from &mdash; fix that source, not the generated file.</p>
 
-<p><strong>Step 2: Check for shell injection in the env file</strong></p>
-<pre><code>grep '\$(' ~/.openclaw/service-env/ai.openclaw.gateway.env</code></pre>
+<p><strong>Step 3: Store the key properly, then reference it</strong></p>
+<pre><code># one-shot, keeps the value out of shell history and argv
+jq -r '"DEEPSEEK_API_KEY=" + .models.providers.deepseek.apiKey' ~/.openclaw/openclaw.json \
+  | openclaw secrets store import --from - --yes
 
-<p>If you see any <code>$()</code> in the output — those lines need to be replaced with literal values.</p>
-
-<p><strong>Step 3: Write real key directly into the env file</strong></p>
-<pre><code># Replace the shell command with a literal key value
-# Edit ~/.openclaw/service-env/ai.openclaw.gateway.env and change:
-#   export DEEPSEEK_API_KEY=$(security find-generic-password ...)
-# To:
-#   export DEEPSEEK_API_KEY='sk-your-real-35-char-key-here'
-
-# Or use this one-liner — set key to YOUR real key first (sk-REPLACE... is a placeholder):
-python3 -c "
-import re
-key = 'sk-REPLACE_WITH_YOUR_REAL_35_CHAR_KEY'
-with open('$HOME/.openclaw/service-env/ai.openclaw.gateway.env','r') as f:
-    c = f.read()
-c = re.sub(r'export DEEPSEEK_API_KEY=.*', f\"export DEEPSEEK_API_KEY='{key}'\", c)
-with open('$HOME/.openclaw/service-env/ai.openclaw.gateway.env','w') as f:
-    f.write(c)
-print('Done')
-"</code></pre>
+openclaw secrets reload
+openclaw secrets audit --check</code></pre>
+<p>On a current release the durable fix is a store-backed SecretRef (<code>{"source":"store","provider":"default","id":"DEEPSEEK_API_KEY"}</code>) rather than a literal key in either the config or the generated env file. See <a href="openclaw-plaintext-api-keys-cleanup.html">the plaintext key cleanup write-up</a> for the full procedure.</p>
 
 <p><strong>Step 4: Also check the plist</strong></p>
 <pre><code>plutil -p ~/Library/LaunchAgents/ai.openclaw.gateway.plist | grep -A5 EnvironmentVariables | grep '\$('</code></pre>
 
-<p>If this returns anything, the plist itself has shell injection. Fix it by editing the plist and replacing the <code>$()</code> with the real key, or re-run <code>openclaw gateway install</code> after fixing the env file.</p>
+<p>If this returns anything, the plist has shell injection. Do not edit the plist by hand: fix the source (config or secret store), then re-run <code>openclaw gateway install --force</code> so the plist and the generated env are both rewritten.</p>
 
 <p><strong>Step 5: Restart and verify</strong></p>
 <pre><code>openclaw gateway restart
