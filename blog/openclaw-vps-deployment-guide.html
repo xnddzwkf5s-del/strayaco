@@ -122,6 +122,8 @@
 
         <p>You're about to create a tiny Linux server in the cloud that will run your AI agent 24/7. This section covers everything from clicking "Create Droplet" to locking down SSH so only you (and your recovery console) can get in. Follow every step in order — skipping ahead is how people get locked out.</p>
 
+<p class="version-note"><em>Written against OpenClaw 2026.9.2; current stable is 2026.12.10. Commands and defaults may have moved since &mdash; check <code>openclaw &lt;command&gt; --help</code> before copying.</em></p>
+
         <h3>1. Create Your DigitalOcean Droplet</h3>
 
         <p>Head to <a href="https://cloud.digitalocean.com" target="_blank" rel="noopener">cloud.digitalocean.com</a>, log in (or sign up — you get $200 free credit for 60 days), and click the green <strong>Create Droplet</strong> button. Configure as follows:</p>
@@ -548,9 +550,9 @@ curl -s -o /dev/null -w "%{http_code}" https://your-domain.com
         <p>OpenClaw is a Node.js application that runs as a background service (called the Gateway) on your VPS. It connects your chat channels (Telegram, webchat, etc.) to large language models like DeepSeek, Claude, and Ollama. Think of it as your personal AI assistant running on your own server — you message it via Telegram, it processes through an AI model, and replies back, all while keeping your data private.</p>
 
         <h3>Step 1: Install Node.js</h3>
-        <p>OpenClaw requires Node.js v22 or later. DigitalOcean's Ubuntu 24.04 LTS ships with an older version, so you'll need the NodeSource repository:</p>
-        <pre><code># Install Node.js 22 LTS
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash -
+        <p>OpenClaw requires Node.js 24.16 or later (or 26.1+). DigitalOcean's Ubuntu 24.04 LTS ships with an older version, so you'll need the NodeSource repository:</p>
+        <pre><code># Install Node.js 24 LTS
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo bash -
 sudo apt-get install -y nodejs
 
 # Verify
@@ -1114,7 +1116,7 @@ in parallel to review:
 
 ## Machine Configuration
 - **Primary Machine:** Mac mini (M4, 2024)
-- **OS:** macOS 15.3.1 (Sequoia)
+- **OS:** macOS 27 (Apple Silicon)
 - **Architecture:** Apple Silicon (arm64)
 - **Memory:** 16 GB
 - **Storage:** 512 GB SSD

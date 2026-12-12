@@ -172,13 +172,13 @@
 
 <pre><code>pip install yt-dlp</code></pre>
 
-<h3>2. Install the Skill from ClawHub</h3>
+<h3>2. Install a Transcript Skill (optional)</h3>
 
-<pre><code>openclaw skill install youtube-watcher</code></pre>
+<p>The <code>youtube-watcher</code> skill this post originally referenced is no longer published on ClawHub, and <code>openclaw skill</code> is not a command &mdash; the CLI only has <code>openclaw skills</code>. A current equivalent is <code>@hushenglang/extract-youtube-transcript</code>, which ships a local Python transcript script:</p>
 
-<p>Or install directly:</p>
+<pre><code>openclaw skills install @hushenglang/extract-youtube-transcript</code></pre>
 
-<pre><code>openclaw skill install https://clawhub.ai/Michaelgathara/youtube-watcher</code></pre>
+<p>Skill refs are <code>@owner/slug</code>, <code>skills-sh:owner/repo/slug</code>, <code>git:&lt;repo&gt;</code> or a local directory &mdash; a bare <code>https://clawhub.ai/...</code> URL is rejected.</p>
 
 <h3>3. Verify It Works</h3>
 
@@ -340,7 +340,7 @@ Agent: [fetches both transcripts, compares, responds with analysis]</code></pre>
 <table>
 <tr><th>Action</th><th>Command</th></tr>
 <tr><td>Install yt-dlp</td><td><code>brew install yt-dlp</code></td></tr>
-<tr><td>Install skill</td><td><code>openclaw skill install youtube-watcher</code></td></tr>
+<tr><td>Install skill</td><td><code>openclaw skills install @hushenglang/extract-youtube-transcript</code></td></tr>
 <tr><td>Get transcript</td><td><code>python3 get_transcript.py "YOUTUBE_URL"</code></td></tr>
 <tr><td>List available subs</td><td><code>yt-dlp --list-subs "YOUTUBE_URL"</code></td></tr>
 <tr><td>Check yt-dlp version</td><td><code>yt-dlp --version</code></td></tr>
