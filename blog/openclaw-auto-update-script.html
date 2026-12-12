@@ -139,6 +139,8 @@
 
         <h2 id="why">Why an update script?</h2>
         <p>OpenClaw bundles an agent runtime (Gateway) distributed via Homebrew cask and a CLI tool distributed via npm. Updates arrive regularly. If the gateway goes down mid-update and doesn't come back — you lose scheduled jobs, email processing, and agent responsiveness until you fix it manually.</p>
+
+<p class="version-note"><em>Written against OpenClaw 2026.9.4; current stable is 2026.12.10. Commands and defaults may have moved since &mdash; check <code>openclaw &lt;command&gt; --help</code> before copying.</em></p>
         <p>This script makes updates a fire-and-forget operation. It backs up your state, stops the gateway cleanly, upgrades both the cask and CLI runtime, starts the gateway with verification, and rolls back automatically if anything goes wrong.</p>
         <p>It's been in daily production use for months on a Mac mini running 24/7 — and that production history is the point. Four real incidents (the 2026.8.1, 2026.9.2, 2026.9.4 and 2026.10.8 upgrades) exposed failure modes no amount of theorising would have uncovered: a plain-HTTP readiness probe pointed at an HTTPS gateway, a binary-only rollback that left the old version unable to boot against already-migrated SQLite, a Node runtime the service could not see, and an npm upgrade that completed before its own config write failed. All are fixed in the version below, with each incident documented in the script's header changelog.</p>
 
